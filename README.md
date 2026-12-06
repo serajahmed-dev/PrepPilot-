@@ -7,22 +7,22 @@ PrepPilot AI is a full-stack technical interview preparation platform built for 
 ### Login Gateway
 Split authentication screen supporting Google OAuth and local email/password sign-in, paired with a reactive interviewer avatar that responds to cursor movement and password entry.
 
-![PrepPilot AI Login Gateway](docs/screenshots/login-gateway.png)
+![PrepPilot AI Login Gateway]
 
 ### Command Center Dashboard
 Configure your target engineering track, difficulty level, and interview format, monitor your Readiness Index, or generate a fresh AI prompt on demand.
 
-![PrepPilot AI Command Center](docs/screenshots/command-center.png)
+![PrepPilot AI Command Center]
 
 ### Mock Interview Studio
 Live Monaco code editor with built-in JavaScript test checks, Socratic hints, clarifying chat with the interviewer, and structured rubric evaluation.
 
-![PrepPilot AI Mock Interview Studio](docs/screenshots/interview-studio.png)
+![PrepPilot AI Mock Interview Studio]
 
 ### Performance Analytics
 Track score progression across sessions, inspect your five-dimension rubric competency profile, and review past evaluated loops.
 
-![PrepPilot AI Performance Analytics](docs/screenshots/analytics-dashboard.png)
+![PrepPilot AI Performance Analytics]
 
 ## Features
 
