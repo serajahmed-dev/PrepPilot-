@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated candidate profile and AI Studio interview preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Candidate display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Private candidate email address."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar image URL."
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google", "local"],
+          "maxLength": 16,
+          "description": "Primary authentication provider."
+        },
+        "strictness": {
+          "type": "string",
+          "enum": ["Encouraging Mentor", "Balanced Tech Loop", "Bar Raiser"],
+          "maxLength": 32,
+          "description": "Preferred AI interviewer strictness mode."
+        },
+        "thinkingDepth": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH"],
+          "maxLength": 10,
+          "description": "Gemini ThinkingLevel configuration."
+        },
+        "interviewerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the animated AI interviewer."
+        },
+        "interviewerTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Role title of the animated AI interviewer."
+        },
+        "customAddendum": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional user system instruction addendum."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "authProvider",
+        "strictness",
+        "thinkingDepth",
+        "interviewerName",
+        "interviewerTitle",
+        "customAddendum",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InterviewSession": {
+      "title": "InterviewSession",
+      "description": "Immutable evaluated technical interview session stored under the candidate owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Medium", "Hard"],
+          "maxLength": 12
+        },
+        "language": {
+          "type": "string",
+          "enum": ["typescript", "javascript", "python", "java", "cpp"],
+          "maxLength": 20
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "hintsUsed": {
+          "type": "number"
+        },
+        "overallScore": {
+          "type": "number"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["Strong Hire", "Hire", "Borderline", "Needs Improvement"],
+          "maxLength": 24
+        },
+        "avatarMood": {
+          "type": "string",
+          "enum": ["impressed", "encouraging"],
+          "maxLength": 20
+        },
+        "correctness": {
+          "type": "number"
+        },
+        "timeSpaceComplexity": {
+          "type": "number"
+        },
+        "codeQuality": {
+          "type": "number"
+        },
+        "communication": {
+          "type": "number"
+        },
+        "edgeCases": {
+          "type": "number"
+        },
+        "timeComplexityDetected": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "spaceComplexityDetected": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "strengths": {
+          "type": "array",
+          "description": "Up to 8 evaluation strengths."
+        },
+        "improvements": {
+          "type": "array",
+          "description": "Up to 8 actionable improvements."
+        },
+        "optimalApproach": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "followUpQuestion": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "interviewerFeedback": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "codeSnapshot": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "explanationSnapshot": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "questionId",
+        "questionTitle",
+        "role",
+        "difficulty",
+        "language",
+        "durationMinutes",
+        "hintsUsed",
+        "overallScore",
+        "verdict",
+        "avatarMood",
+        "correctness",
+        "timeSpaceComplexity",
+        "codeQuality",
+        "communication",
+        "edgeCases",
+        "timeComplexityDetected",
+        "spaceComplexityDetected",
+        "strengths",
+        "improvements",
+        "optimalApproach",
+        "followUpQuestion",
+        "interviewerFeedback",
+        "codeSnapshot",
+        "explanationSnapshot",
+        "completedAt",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private owner-scoped candidate profile and AI Studio configuration."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/InterviewSession"
+      },
+      "description": "Owner-scoped immutable technical interview evaluation history."
+    }
+  }
+}

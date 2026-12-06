@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny Everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 400));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'authProvider',
+          'strictness',
+          'thinkingDepth',
+          'interviewerName',
+          'interviewerTitle',
+          'customAddendum',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'authProvider',
+          'strictness',
+          'thinkingDepth',
+          'interviewerName',
+          'interviewerTitle',
+          'customAddendum',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isStringBounded(data.displayName, 1, 80)
+        && isStringBounded(data.email, 3, 160)
+        && (!('photoURL' in data) || isStringBounded(data.photoURL, 0, 500))
+        && data.authProvider in ['google', 'local']
+        && data.strictness in ['Encouraging Mentor', 'Balanced Tech Loop', 'Bar Raiser']
+        && data.thinkingDepth in ['LOW', 'MEDIUM', 'HIGH']
+        && isStringBounded(data.interviewerName, 1, 80)
+        && isStringBounded(data.interviewerTitle, 1, 100)
+        && isStringBounded(data.customAddendum, 0, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'questionId',
+          'questionTitle',
+          'role',
+          'difficulty',
+          'language',
+          'durationMinutes',
+          'hintsUsed',
+          'overallScore',
+          'verdict',
+          'avatarMood',
+          'correctness',
+          'timeSpaceComplexity',
+          'codeQuality',
+          'communication',
+          'edgeCases',
+          'timeComplexityDetected',
+          'spaceComplexityDetected',
+          'strengths',
+          'improvements',
+          'optimalApproach',
+          'followUpQuestion',
+          'interviewerFeedback',
+          'codeSnapshot',
+          'explanationSnapshot',
+          'completedAt',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'questionId',
+          'questionTitle',
+          'role',
+          'difficulty',
+          'language',
+          'durationMinutes',
+          'hintsUsed',
+          'overallScore',
+          'verdict',
+          'avatarMood',
+          'correctness',
+          'timeSpaceComplexity',
+          'codeQuality',
+          'communication',
+          'edgeCases',
+          'timeComplexityDetected',
+          'spaceComplexityDetected',
+          'strengths',
+          'improvements',
+          'optimalApproach',
+          'followUpQuestion',
+          'interviewerFeedback',
+          'codeSnapshot',
+          'explanationSnapshot',
+          'completedAt',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.questionId)
+        && isStringBounded(data.questionTitle, 1, 160)
+        && isStringBounded(data.role, 1, 64)
+        && data.difficulty in ['Easy', 'Medium', 'Hard']
+        && data.language in ['typescript', 'javascript', 'python', 'java', 'cpp']
+        && isNumberInRange(data.durationMinutes, 0, 240)
+        && isNumberInRange(data.hintsUsed, 0, 20)
+        && isNumberInRange(data.overallScore, 0, 100)
+        && data.verdict in ['Strong Hire', 'Hire', 'Borderline', 'Needs Improvement']
+        && data.avatarMood in ['impressed', 'encouraging']
+        && isNumberInRange(data.correctness, 0, 100)
+        && isNumberInRange(data.timeSpaceComplexity, 0, 100)
+        && isNumberInRange(data.codeQuality, 0, 100)
+        && isNumberInRange(data.communication, 0, 100)
+        && isNumberInRange(data.edgeCases, 0, 100)
+        && isStringBounded(data.timeComplexityDetected, 1, 80)
+        && isStringBounded(data.spaceComplexityDetected, 1, 80)
+        && isBoundedStringList(data.strengths, 8)
+        && isBoundedStringList(data.improvements, 8)
+        && isStringBounded(data.optimalApproach, 1, 1000)
+        && isStringBounded(data.followUpQuestion, 1, 500)
+        && isStringBounded(data.interviewerFeedback, 1, 1000)
+        && isStringBounded(data.codeSnapshot, 0, 12000)
+        && isStringBounded(data.explanationSnapshot, 0, 3000)
+        && isStringBounded(data.completedAt, 1, 64)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (PII Isolated, Owner Only) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Studio Preferences & Profile Display
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'photoURL',
+            'strictness',
+            'thinkingDepth',
+            'interviewerName',
+            'interviewerTitle',
+            'customAddendum',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // --- Subcollection: /users/{userId}/sessions/{sessionId} ---
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidSessionRecord(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        // Immutable evaluation record (prevents score tampering)
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

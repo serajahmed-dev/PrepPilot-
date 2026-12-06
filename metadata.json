@@ -1,0 +1,8 @@
+{
+  "name": "PrepPilot AI",
+  "description": "AI-powered technical interview preparation platform for Computer Science and IT students featuring Gemini evaluation, Monaco live coding, an interactive animated interviewer avatar, and performance analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
