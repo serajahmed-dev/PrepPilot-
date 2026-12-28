@@ -5,6 +5,7 @@ import type { AvatarState } from '../types/interview';
 import { useAuth } from '../context/AuthContext';
 import { evaluatePasswordStrength, validateAuthForm } from '../utils/authValidation';
 import { InterviewerAvatar } from './InterviewerAvatar';
+import { BrandLogo } from './BrandLogo';
 import { handlePointerFieldMove } from '../hooks/usePointerField';
 
 type AuthMode = 'login' | 'register';
@@ -85,34 +86,38 @@ export function AuthPage() {
       transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       className="grid min-h-screen grid-cols-1 lg:grid-cols-12"
     >
-      {/* Left Stage: Minimal Dark Studio Brand & Reactive Avatar Face */}
+      {/* Left Stage: Bold Brand Identity & Large Reactive Avatar */}
       <section
         onMouseMove={handlePointerFieldMove}
-        className="pointer-field-dark relative flex flex-col justify-between px-6 py-8 text-slate-100 sm:px-10 lg:col-span-6 lg:px-12 lg:py-10"
+        className="pointer-field-dark relative flex flex-col items-center justify-center px-6 py-10 text-slate-100 sm:px-10 lg:col-span-6 lg:px-12 lg:py-12"
       >
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 font-display text-sm font-bold text-white shadow-sm shadow-blue-500/30">
-            P
-          </span>
-          <span className="font-display text-xl font-bold tracking-tight text-white">
-            PrepPilot AI
-          </span>
-        </div>
+        <div className="flex w-full max-w-lg flex-col items-center text-center">
+          {/* Custom Pilot Emblem + Big Wordmark + Short Tagline */}
+          <div className="flex items-center justify-center gap-3.5">
+            <BrandLogo size="lg" />
+            <span className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
+              PrepPilot AI
+            </span>
+          </div>
+          <p className="mt-2.5 text-sm font-medium tracking-wide text-slate-400">
+            Ace every coding round.
+          </p>
 
-        <div className="my-10 flex w-full max-w-md flex-col items-center self-center lg:my-auto">
-          <InterviewerAvatar
-            variant="hero"
-            state={avatarState}
-            privacyShield={privacyShield}
-            showHeader={false}
-            showFooter={false}
-            name="Maya Chen"
-            title="Principal Software Engineer"
-            speechText={avatarSpeech}
-          />
+          {/* Large Centered Avatar Portrait */}
+          <div className="mt-8 w-full max-w-[440px]">
+            <InterviewerAvatar
+              variant="hero"
+              large
+              state={avatarState}
+              privacyShield={privacyShield}
+              showHeader={false}
+              showFooter={false}
+              name="Maya Chen"
+              title="Principal Software Engineer"
+              speechText={avatarSpeech}
+            />
+          </div>
         </div>
-
-        <div className="hidden h-4 lg:block" aria-hidden="true" />
       </section>
 
       {/* Right Stage: Clean Authentication Panel */}

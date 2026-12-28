@@ -17,6 +17,7 @@ import type { AvatarState, StudioConfig } from '../types/interview';
 import type { AuthUser } from '../context/AuthContext';
 import { getInitials } from '../utils/authValidation';
 import { InterviewerAvatar } from './InterviewerAvatar';
+import { BrandLogo } from './BrandLogo';
 
 export type ActiveTab = 'overview' | 'interview' | 'questions' | 'analytics' | 'ai-config';
 
@@ -106,9 +107,7 @@ export function DashboardShell({
               className="flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400"
               title="PrepPilot AI Command Center"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 font-display text-sm font-bold text-white shadow-sm shadow-blue-500/30">
-                P
-              </span>
+              <BrandLogo size="sm" />
               {!sidebarCollapsed && (
                 <div className="min-w-0">
                   <span className="block font-display text-[17px] font-bold leading-none tracking-tight text-white whitespace-nowrap">

@@ -11,6 +11,7 @@ interface InterviewerAvatarProps {
   privacyShield?: boolean;
   showHeader?: boolean;
   showFooter?: boolean;
+  large?: boolean;
 }
 
 const STATE_LABEL: Record<AvatarState, string> = {
@@ -31,6 +32,7 @@ export function InterviewerAvatar({
   privacyShield = false,
   showHeader = true,
   showFooter = true,
+  large = false,
 }: InterviewerAvatarProps) {
   const uid = useId().replace(/:/g, '');
   const stageRef = useRef<HTMLDivElement>(null);
@@ -239,10 +241,16 @@ export function InterviewerAvatar({
 
       {/* Interactive SVG Portrait Stage */}
       <div
-        className={`relative z-10 flex items-center ${isHero ? 'my-5 flex-col justify-center' : 'mt-3 flex-row gap-4'}`}
+        className={`relative z-10 flex items-center ${isHero ? (large ? 'my-2 flex-col justify-center' : 'my-5 flex-col justify-center') : 'mt-3 flex-row gap-4'}`}
       >
         <div
-          className={`relative shrink-0 transition-transform duration-150 ease-out ${isHero ? 'h-52 w-52 sm:h-56 sm:w-56' : 'h-24 w-24'}`}
+          className={`relative shrink-0 transition-transform duration-150 ease-out ${
+            isHero
+              ? large
+                ? 'h-64 w-64 sm:h-72 sm:w-72 lg:h-80 lg:w-80'
+                : 'h-52 w-52 sm:h-56 sm:w-56'
+              : 'h-24 w-24'
+          }`}
           style={{
             transform: `perspective(680px) rotateY(${tiltDegY.toFixed(2)}deg) rotateX(${tiltDegX.toFixed(2)}deg)`,
           }}
