@@ -43,11 +43,14 @@ function loadUserJson<T>(key: string, fallback: T): T {
   }
 }
 
+const SEED_SESSION_IDS = new Set(SEED_SESSIONS.map((s) => s.id));
+
 function PrepPilotApp() {
   const { user, authReady, signOut, authFetch } = useAuth();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
-  const [sessions, setSessions] = useState<InterviewSessionRecord[]>(SEED_SESSIONS);
+  const [hydratedUid, setHydratedUid] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<InterviewSessionRecord[]>([]);
   const [customQuestions, setCustomQuestions] = useState<InterviewQuestion[]>([]);
   const [studioConfig, setStudioConfig] = useState<StudioConfig>(DEFAULT_STUDIO_CONFIG);
   const [activeQuestion, setActiveQuestion] = useState<InterviewQuestion>(CURATED_QUESTIONS[0]);
@@ -103,6 +106,10 @@ function PrepPilotApp() {
   // Hydrate user-scoped profile & sessions upon authentication
   useEffect(() => {
     if (!user) {
+      setHydratedUid(null);
+      setSessions([]);
+      setCustomQuestions([]);
+      setStudioConfig(DEFAULT_STUDIO_CONFIG);
       setActiveTab('overview');
       setLiveAvatarState('idle');
       return;
@@ -110,10 +117,12 @@ function PrepPilotApp() {
 
     let cancelled = false;
     const storagePrefix = `preppilot_${user.uid}`;
-    const localSessions = loadUserJson<InterviewSessionRecord[]>(
+    const rawLocalSessions = loadUserJson<InterviewSessionRecord[]>(
       `${storagePrefix}_sessions`,
-      SEED_SESSIONS,
+      [],
     );
+    // Strip any legacy pre-seeded sample rows so only real user sessions appear
+    const localSessions = rawLocalSessions.filter((s) => !SEED_SESSION_IDS.has(s.id));
     const localQuestions = loadUserJson<InterviewQuestion[]>(`${storagePrefix}_questions`, []);
     const localConfig = loadUserJson<StudioConfig>(
       `${storagePrefix}_config`,
@@ -127,6 +136,7 @@ function PrepPilotApp() {
     setSessions(localSessions);
     setCustomQuestions(localQuestions);
     setStudioConfig(normalizedConfig);
+    setHydratedUid(user.uid);
     setLiveStatusNote(`Signed in as ${user.displayName}. Ready for your next loop.`);
 
     if (user.authProvider === 'google') {
@@ -141,8 +151,8 @@ function PrepPilotApp() {
           if (!cancelled) setStudioConfig(remoteConfig);
 
           const remoteSessions = await fetchFirestoreSessions(user.uid);
-          if (!cancelled && remoteSessions.length > 0) {
-            setSessions(remoteSessions);
+          if (!cancelled) {
+            setSessions(remoteSessions.filter((s) => !SEED_SESSION_IDS.has(s.id)));
           }
         } catch (err) {
           console.error('Firestore profile sync notice:', err);
@@ -155,9 +165,9 @@ function PrepPilotApp() {
     };
   }, [user]);
 
-  // Persist user-scoped workspace state locally
+  // Persist user-scoped workspace state locally (only after hydrating this user)
   useEffect(() => {
-    if (!user) return;
+    if (!user || hydratedUid !== user.uid) return;
     try {
       const storagePrefix = `preppilot_${user.uid}`;
       window.localStorage.setItem(`${storagePrefix}_sessions`, JSON.stringify(sessions));
@@ -166,7 +176,7 @@ function PrepPilotApp() {
     } catch {
       // Ignore storage quota issues
     }
-  }, [user, sessions, customQuestions, studioConfig]);
+  }, [user, hydratedUid, sessions, customQuestions, studioConfig]);
 
   // Debounced Firestore sync when Google OAuth user tunes AI Studio settings
   useEffect(() => {
@@ -366,7 +376,6 @@ function PrepPilotApp() {
             <AnalyticsPage
               sessions={sessions}
               onStartPractice={() => setActiveTab('interview')}
-              onResetSampleData={() => setSessions(SEED_SESSIONS)}
             />
           )}
 

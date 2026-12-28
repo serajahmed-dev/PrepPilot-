@@ -382,12 +382,18 @@ export function OverviewPage({
             {
               label: 'Average Score',
               value: `${analytics.averageScore}/100`,
-              sub: `${analytics.scoreDelta >= 0 ? '+' : ''}${analytics.scoreDelta} pt trend`,
+              sub:
+                analytics.totalSessions >= 2
+                  ? `${analytics.scoreDelta >= 0 ? '+' : ''}${analytics.scoreDelta} pt trend`
+                  : 'Complete 2+ for trend',
             },
             {
               label: 'Focus Area Next',
-              value: analytics.focusDimension,
-              sub: `Strength: ${analytics.strongestDimension}`,
+              value: analytics.totalSessions > 0 ? analytics.focusDimension : 'Start first round',
+              sub:
+                analytics.totalSessions > 0
+                  ? `Strength: ${analytics.strongestDimension}`
+                  : 'No data yet',
               isText: true,
             },
           ].map((stat) => (
@@ -442,7 +448,7 @@ export function OverviewPage({
                   <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                     <motion.div
                       initial={{ width: 0 }}
-                      animate={{ width: `${Math.max(4, Math.min(100, item.value))}%` }}
+                      animate={{ width: `${Math.max(0, Math.min(100, item.value))}%` }}
                       transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                       className={`h-full rounded-full ${
                         item.value >= 85

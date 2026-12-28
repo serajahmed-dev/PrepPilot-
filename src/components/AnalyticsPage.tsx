@@ -19,13 +19,11 @@ import { DifficultyBadge, VerdictBadge } from './uiBadges';
 interface AnalyticsPageProps {
   sessions: InterviewSessionRecord[];
   onStartPractice: () => void;
-  onResetSampleData: () => void;
 }
 
 export function AnalyticsPage({
   sessions,
   onStartPractice,
-  onResetSampleData,
 }: AnalyticsPageProps) {
   const [roleFilter, setRoleFilter] = useState<RoleTrack | 'All'>('All');
   const [selectedSession, setSelectedSession] = useState<InterviewSessionRecord | null>(null);
@@ -89,34 +87,62 @@ export function AnalyticsPage({
               </option>
             ))}
           </select>
-
-          <button
-            type="button"
-            onClick={onResetSampleData}
-            className="min-h-10 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-          >
-            Restore Seed History
-          </button>
         </div>
       </div>
 
       {summary.totalSessions === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <h2 className="font-display text-lg font-semibold text-slate-950">
-            No completed sessions for this track yet
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Complete a mock interview in the studio to populate your readiness trajectory and rubric
-            analytics.
-          </p>
-          <button
-            type="button"
-            onClick={onStartPractice}
-            className="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-          >
-            Start First Interview
-          </button>
-        </div>
+        <>
+          {/* Clean Zeroed KPI Strip for New Accounts */}
+          <section className="surface-card mt-6 grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="p-5">
+              <p className="text-xs font-medium text-slate-500">Weighted Readiness</p>
+              <p className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-slate-950">
+                0/100
+              </p>
+              <p className="mt-1 text-xs text-slate-500">0 loops completed</p>
+            </div>
+            <div className="p-5">
+              <p className="text-xs font-medium text-slate-500">Hire / Strong Hire Rate</p>
+              <p className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-slate-950">
+                0%
+              </p>
+              <p className="mt-1 text-xs text-slate-500">0 evaluated rounds</p>
+            </div>
+            <div className="p-5">
+              <p className="text-xs font-medium text-slate-500">Strongest Competency</p>
+              <p className="mt-1.5 font-display text-lg font-bold text-slate-400">
+                Not yet measured
+              </p>
+              <p className="mt-1 text-xs text-slate-500">Submit a round to measure</p>
+            </div>
+            <div className="p-5">
+              <p className="text-xs font-medium text-slate-500">Total Interview Time</p>
+              <p className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-slate-950">
+                0 min
+              </p>
+              <p className="mt-1 text-xs text-slate-500">Mean score: 0</p>
+            </div>
+          </section>
+
+          <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+            <h2 className="font-display text-lg font-semibold text-slate-950">
+              {roleFilter === 'All'
+                ? 'No completed sessions yet'
+                : `No completed sessions for ${roleFilter} yet`}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Complete a mock interview in the studio to start tracking your score progression and
+              competency breakdown.
+            </p>
+            <button
+              type="button"
+              onClick={onStartPractice}
+              className="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Start First Interview
+            </button>
+          </div>
+        </>
       ) : (
         <>
           {/* 4-Column KPI Strip */}
