@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, User } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import type { AvatarState } from '../types/interview';
 import { useAuth } from '../context/AuthContext';
 import { evaluatePasswordStrength, validateAuthForm } from '../utils/authValidation';
@@ -39,15 +39,13 @@ export function AuthPage() {
 
   const privacyShield = focusedField === 'password' && !showPassword;
 
-  const avatarSpeech = isAuthenticating
-    ? 'Verifying your credentials and preparing your personalized interview command center...'
-    : privacyShield
-      ? 'Privacy gaze enabled while you enter your password. Local passwords are salted and scrypt-hashed on the server.'
-      : focusedField === 'google'
-        ? 'Google OAuth connects your verified profile and syncs your evaluated mock sessions to Firestore.'
-        : mode === 'register'
-          ? 'Create a local account or continue with Google to launch role-specific Gemini mock interviews and readiness analytics.'
-          : 'Welcome back to PrepPilot AI. Sign in with Google OAuth or your local studio credentials to resume practice.';
+  const avatarSpeech = privacyShield
+    ? 'Privacy mode active.'
+    : isAuthenticating
+      ? 'Signing you in...'
+      : mode === 'register'
+        ? 'Create an account to get started.'
+        : 'Welcome back to PrepPilot AI.';
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -87,74 +85,41 @@ export function AuthPage() {
       transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       className="grid min-h-screen grid-cols-1 lg:grid-cols-12"
     >
-      {/* Left Stage: Kinetic Dark Studio Showcase & Live Reactive Avatar */}
+      {/* Left Stage: Minimal Dark Studio Brand & Reactive Avatar Face */}
       <section
         onMouseMove={handlePointerFieldMove}
         className="pointer-field-dark relative flex flex-col justify-between px-6 py-8 text-slate-100 sm:px-10 lg:col-span-6 lg:px-12 lg:py-10"
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 font-display text-sm font-bold text-white shadow-sm shadow-blue-500/30">
-              P
-            </span>
-            <span className="font-display text-xl font-bold tracking-tight text-white">
-              PrepPilot AI
-            </span>
-          </div>
-          <span className="rounded-full border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 font-mono text-[11px] text-slate-300">
-            DSA &amp; CS Studio
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 font-display text-sm font-bold text-white shadow-sm shadow-blue-500/30">
+            P
+          </span>
+          <span className="font-display text-xl font-bold tracking-tight text-white">
+            PrepPilot AI
           </span>
         </div>
 
-        <div className="my-6 max-w-lg lg:my-auto">
-          <h1
-            className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:leading-[1.12]"
-            style={{ textWrap: 'balance' }}
-          >
-            Your live AI coding tutor is waiting in the studio
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-slate-300">
-            Practice real DSA &amp; system design interview rounds in Monaco with progressive
-            Socratic hints, instant JS test checks, and Gemini rubric feedback.
-          </p>
-
-          <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-medium text-slate-300">
-            {['Multi-Round DSA Bank', 'Live Monaco IDE', 'Bring Your Gemini Key', 'Score Analytics'].map(
-              (tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-slate-700/80 bg-slate-900/70 px-2.5 py-1"
-                >
-                  {tag}
-                </span>
-              ),
-            )}
-          </div>
-
-          <div className="mt-6">
-            <InterviewerAvatar
-              variant="hero"
-              state={avatarState}
-              privacyShield={privacyShield}
-              showFooter={false}
-              name="Maya Chen"
-              title="Principal Software Engineer"
-              speechText={avatarSpeech}
-            />
-          </div>
+        <div className="my-10 flex w-full max-w-md flex-col items-center self-center lg:my-auto">
+          <InterviewerAvatar
+            variant="hero"
+            state={avatarState}
+            privacyShield={privacyShield}
+            showHeader={false}
+            showFooter={false}
+            name="Maya Chen"
+            title="Principal Software Engineer"
+            speechText={avatarSpeech}
+          />
         </div>
+
+        <div className="hidden h-4 lg:block" aria-hidden="true" />
       </section>
 
-      {/* Right Stage: Crisp Architectural Authentication Panel */}
+      {/* Right Stage: Clean Authentication Panel */}
       <section className="flex flex-col justify-center bg-white px-6 py-10 sm:px-12 lg:col-span-6 lg:px-16">
         <div className="mx-auto w-full max-w-md">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <ShieldCheck className="h-4 w-4 text-blue-600" aria-hidden="true" />
-            <span>Encrypted authentication gateway</span>
-          </div>
-
-          <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-            {mode === 'login' ? 'Sign in to PrepPilot AI' : 'Create your candidate account'}
+          <h2 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            {mode === 'login' ? 'Sign in to PrepPilot AI' : 'Create your account'}
           </h2>
           <p className="mt-1.5 text-sm text-slate-600">
             {mode === 'login'

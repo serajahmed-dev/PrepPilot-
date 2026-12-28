@@ -9,6 +9,7 @@ interface InterviewerAvatarProps {
   speechText?: string;
   variant?: 'hero' | 'studio' | 'compact';
   privacyShield?: boolean;
+  showHeader?: boolean;
   showFooter?: boolean;
 }
 
@@ -28,6 +29,7 @@ export function InterviewerAvatar({
   speechText,
   variant = 'hero',
   privacyShield = false,
+  showHeader = true,
   showFooter = true,
 }: InterviewerAvatarProps) {
   const uid = useId().replace(/:/g, '');
@@ -223,15 +225,17 @@ export function InterviewerAvatar({
         }}
       />
 
-      {/* Top row: identity */}
-      <div className="relative z-10 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-display text-sm font-semibold text-white">{name}</p>
-          <p className="truncate text-xs text-slate-400">
-            {title} · {statusText}
-          </p>
+      {/* Top row: identity (optional) */}
+      {showHeader && (
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate font-display text-sm font-semibold text-white">{name}</p>
+            <p className="truncate text-xs text-slate-400">
+              {title} · {statusText}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Interactive SVG Portrait Stage */}
       <div

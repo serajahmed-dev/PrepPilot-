@@ -330,21 +330,6 @@ export function DashboardShell({
                 </span>
                 <span className="sm:hidden">{aiConnected ? 'AI On' : 'API Key'}</span>
               </button>
-
-              <span className="hidden rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-600 xl:inline whitespace-nowrap">
-                {studioConfig.strictness} · {studioConfig.thinkingDepth}
-              </span>
-
-              {activeTab !== 'interview' && (
-                <button
-                  type="button"
-                  onClick={onQuickStart}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                >
-                  <Code2 className="h-3.5 w-3.5" />
-                  Open Studio
-                </button>
-              )}
             </div>
           </div>
 
