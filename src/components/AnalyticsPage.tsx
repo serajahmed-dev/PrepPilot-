@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -14,6 +14,7 @@ import { X } from 'lucide-react';
 import type { InterviewSessionRecord, RoleTrack } from '../types/interview';
 import { computeAnalyticsSummary } from '../utils/analytics';
 import { ROLE_TRACKS } from '../data/seedData';
+import { DifficultyBadge, VerdictBadge } from './uiBadges';
 
 interface AnalyticsPageProps {
   sessions: InterviewSessionRecord[];
@@ -28,6 +29,15 @@ export function AnalyticsPage({
 }: AnalyticsPageProps) {
   const [roleFilter, setRoleFilter] = useState<RoleTrack | 'All'>('All');
   const [selectedSession, setSelectedSession] = useState<InterviewSessionRecord | null>(null);
+
+  useEffect(() => {
+    if (!selectedSession) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedSession(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedSession]);
 
   const summary = useMemo(
     () => computeAnalyticsSummary(sessions, roleFilter),
@@ -50,7 +60,7 @@ export function AnalyticsPage({
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1360px] px-4 py-7 sm:px-6 lg:px-8">
       {/* Header & Role Filter */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
@@ -58,8 +68,7 @@ export function AnalyticsPage({
             Performance Analytics
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Track readiness growth across technical dimensions, complexity mastery, and mock loop
-            verdicts.
+            Track readiness growth across DSA patterns, complexity mastery, and interview verdicts.
           </p>
         </div>
 
@@ -92,7 +101,7 @@ export function AnalyticsPage({
       </div>
 
       {summary.totalSessions === 0 ? (
-        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
+        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <h2 className="font-display text-lg font-semibold text-slate-950">
             No completed sessions for this track yet
           </h2>
@@ -111,7 +120,7 @@ export function AnalyticsPage({
       ) : (
         <>
           {/* 4-Column KPI Strip */}
-          <section className="mt-6 grid grid-cols-2 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <section className="surface-card mt-6 grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <div className="p-5">
               <p className="text-xs font-medium text-slate-500">Weighted Readiness</p>
               <p className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-slate-950">
@@ -120,7 +129,7 @@ export function AnalyticsPage({
               <p className="mt-1 text-xs text-slate-500">
                 Trend:{' '}
                 <span
-                  className={`font-mono tabular-nums font-medium ${
+                  className={`font-mono tabular-nums font-semibold ${
                     summary.scoreDelta >= 0 ? 'text-emerald-700' : 'text-amber-700'
                   }`}
                 >
@@ -160,16 +169,14 @@ export function AnalyticsPage({
 
           {/* Charts Grid */}
           <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-7">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="font-display text-base font-semibold text-slate-950">
-                    Score Progression
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Chronological Gemini evaluation scores across sessions
-                  </p>
-                </div>
+            <div className="surface-card rounded-2xl p-5 lg:col-span-7">
+              <div className="mb-4">
+                <h2 className="font-display text-base font-bold text-slate-950">
+                  Score Progression
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Chronological Gemini evaluation scores across sessions
+                </p>
               </div>
 
               <div className="h-64 w-full">
@@ -199,7 +206,7 @@ export function AnalyticsPage({
                       contentStyle={{
                         backgroundColor: '#0F172A',
                         border: 'none',
-                        borderRadius: '8px',
+                        borderRadius: '10px',
                         color: '#F8FAFC',
                         fontSize: '12px',
                       }}
@@ -218,12 +225,12 @@ export function AnalyticsPage({
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-5">
+            <div className="surface-card rounded-2xl p-5 lg:col-span-5">
               <div className="mb-4">
-                <h2 className="font-display text-base font-semibold text-slate-950">
+                <h2 className="font-display text-base font-bold text-slate-950">
                   Rubric Competency Profile
                 </h2>
-                <p className="text-xs text-slate-500">Average performance across five core criteria</p>
+                <p className="text-xs text-slate-500">Average performance across five criteria</p>
               </div>
 
               <div className="h-64 w-full">
@@ -249,7 +256,7 @@ export function AnalyticsPage({
                       contentStyle={{
                         backgroundColor: '#0F172A',
                         border: 'none',
-                        borderRadius: '8px',
+                        borderRadius: '10px',
                         color: '#F8FAFC',
                         fontSize: '12px',
                       }}
@@ -257,7 +264,7 @@ export function AnalyticsPage({
                     <Bar
                       dataKey="score"
                       fill="#0F172A"
-                      radius={[0, 4, 4, 0]}
+                      radius={[0, 6, 6, 0]}
                       barSize={18}
                       isAnimationActive={false}
                     />
@@ -267,10 +274,54 @@ export function AnalyticsPage({
             </div>
           </section>
 
+          {/* Role Track Readiness Breakdown */}
+          {summary.rolePerformance.length > 0 && (
+            <section className="surface-card mt-6 rounded-2xl p-5">
+              <div className="mb-4">
+                <h2 className="font-display text-base font-bold text-slate-950">
+                  Performance by Engineering Track
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Compare your average score across Algorithms, Backend, Frontend, and System Design
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {summary.rolePerformance.map((track) => (
+                  <div
+                    key={track.role}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-xs font-semibold text-slate-900">{track.role}</p>
+                      <span className="font-mono text-sm font-bold tabular-nums text-slate-950">
+                        {track.avgScore}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                      <div
+                        className={`h-full rounded-full ${
+                          track.avgScore >= 85
+                            ? 'bg-emerald-600'
+                            : track.avgScore >= 72
+                              ? 'bg-blue-600'
+                              : 'bg-amber-500'
+                        }`}
+                        style={{ width: `${Math.max(4, Math.min(100, track.avgScore))}%` }}
+                      />
+                    </div>
+                    <p className="mt-1.5 font-mono text-[11px] text-slate-500">
+                      {track.sessions} {track.sessions === 1 ? 'session' : 'sessions'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* High-Density Session History Table */}
-          <section className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <section className="surface-card mt-6 overflow-hidden rounded-2xl">
             <div className="border-b border-slate-200 px-5 py-4">
-              <h2 className="font-display text-base font-semibold text-slate-950">
+              <h2 className="font-display text-base font-bold text-slate-950">
                 Evaluated Session History
               </h2>
             </div>
@@ -280,7 +331,8 @@ export function AnalyticsPage({
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                     <th className="px-5 py-3">Question</th>
-                    <th className="px-4 py-3">Role &amp; Difficulty</th>
+                    <th className="px-4 py-3">Track</th>
+                    <th className="px-4 py-3">Difficulty</th>
                     <th className="px-4 py-3">Language</th>
                     <th className="px-4 py-3 text-right">Duration</th>
                     <th className="px-4 py-3 text-right">Score</th>
@@ -289,48 +341,39 @@ export function AnalyticsPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredSessions.map((session) => {
-                    const verdictColor =
-                      session.evaluation.verdict === 'Strong Hire' ||
-                      session.evaluation.verdict === 'Hire'
-                        ? 'text-emerald-700'
-                        : session.evaluation.verdict === 'Borderline'
-                          ? 'text-amber-700'
-                          : 'text-red-700';
-
-                    return (
-                      <tr key={session.id} className="hover:bg-slate-50/80">
-                        <td className="px-5 py-3 font-medium text-slate-950">
-                          {session.questionTitle}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-slate-600">
-                          {session.role} · {session.difficulty}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-xs text-slate-600">
-                          {session.language}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-slate-700">
-                          {session.durationMinutes} min
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-sm font-semibold tabular-nums text-slate-950">
-                          {session.evaluation.overallScore}
-                        </td>
-                        <td className={`px-4 py-3 text-xs font-semibold ${verdictColor}`}>
-                          {session.evaluation.verdict}
-                        </td>
-                        <td className="px-5 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSession(session)}
-                            aria-label={`Inspect feedback for ${session.questionTitle}`}
-                            className="text-xs font-semibold text-blue-600 hover:text-blue-800 whitespace-nowrap"
-                          >
-                            Review
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {filteredSessions.map((session) => (
+                    <tr key={session.id} className="transition-colors hover:bg-slate-50/80">
+                      <td className="px-5 py-3 font-medium text-slate-950">
+                        {session.questionTitle}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">{session.role}</td>
+                      <td className="px-4 py-3">
+                        <DifficultyBadge difficulty={session.difficulty} />
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                        {session.language}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-slate-700">
+                        {session.durationMinutes} min
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-sm font-bold tabular-nums text-slate-950">
+                        {session.evaluation.overallScore}
+                      </td>
+                      <td className="px-4 py-3">
+                        <VerdictBadge verdict={session.evaluation.verdict} />
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSession(session)}
+                          aria-label={`Inspect feedback for ${session.questionTitle}`}
+                          className="text-xs font-semibold text-blue-600 hover:text-blue-800 whitespace-nowrap"
+                        >
+                          Review
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -344,18 +387,24 @@ export function AnalyticsPage({
           role="dialog"
           aria-modal="true"
           aria-labelledby="session-detail-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedSession(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
         >
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-6">
+          <div className="scroll-subtle max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
-                <p className="text-xs text-slate-500">
-                  {selectedSession.role} · {selectedSession.difficulty} ·{' '}
-                  {selectedSession.language} · {selectedSession.durationMinutes} min
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <DifficultyBadge difficulty={selectedSession.difficulty} />
+                  <span className="text-xs text-slate-500">
+                    {selectedSession.role} · {selectedSession.language} ·{' '}
+                    {selectedSession.durationMinutes} min
+                  </span>
+                </div>
                 <h2
                   id="session-detail-title"
-                  className="mt-1 font-display text-xl font-bold text-slate-950"
+                  className="mt-1.5 font-display text-xl font-bold text-slate-950"
                 >
                   {selectedSession.questionTitle}
                 </h2>
@@ -364,47 +413,77 @@ export function AnalyticsPage({
                 type="button"
                 onClick={() => setSelectedSession(null)}
                 aria-label="Close session details"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-950"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 space-y-4 text-sm">
-              <div className="flex items-center justify-between rounded-lg bg-slate-50 p-4">
+            <div className="mt-4 space-y-5 text-sm">
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4">
                 <div>
-                  <p className="text-xs text-slate-500">Verdict</p>
-                  <p className="font-display text-lg font-bold text-slate-950">
-                    {selectedSession.evaluation.verdict}
-                  </p>
+                  <p className="text-xs text-slate-500 mb-1">Verdict</p>
+                  <VerdictBadge verdict={selectedSession.evaluation.verdict} />
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-slate-500">Score &amp; Complexity</p>
-                  <p className="font-mono text-sm font-semibold tabular-nums text-slate-950">
+                  <p className="font-mono text-sm font-bold tabular-nums text-slate-950">
                     {selectedSession.evaluation.overallScore}/100 ·{' '}
                     {selectedSession.evaluation.timeComplexityDetected}
                   </p>
                 </div>
               </div>
 
+              {/* Rubric Breakdown Mini-bars */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {(
+                  [
+                    ['Correctness', selectedSession.evaluation.rubricBreakdown.correctness],
+                    ['Complexity', selectedSession.evaluation.rubricBreakdown.timeSpaceComplexity],
+                    ['Code Quality', selectedSession.evaluation.rubricBreakdown.codeQuality],
+                    ['Edge Cases', selectedSession.evaluation.rubricBreakdown.edgeCases],
+                    ['Communication', selectedSession.evaluation.rubricBreakdown.communication],
+                  ] as Array<[string, number]>
+                ).map(([label, val]) => (
+                  <div key={label} className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-700">{label}</span>
+                      <span className="font-mono font-semibold tabular-nums text-slate-950">
+                        {val}/100
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className={`h-full rounded-full ${
+                          val >= 80 ? 'bg-emerald-600' : val >= 60 ? 'bg-blue-600' : 'bg-amber-500'
+                        }`}
+                        style={{ width: `${Math.max(4, Math.min(100, val))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
               <div>
-                <h3 className="text-xs font-semibold text-slate-900">Interviewer Summary</h3>
-                <p className="mt-1 leading-relaxed text-slate-700">
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                  Interviewer Summary
+                </h3>
+                <p className="mt-1.5 leading-relaxed text-slate-700">
                   {selectedSession.evaluation.interviewerFeedback}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <h3 className="text-xs font-semibold text-emerald-800">Strengths</h3>
+                <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3.5">
+                  <h3 className="text-xs font-bold text-emerald-800">Strengths</h3>
                   <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
                     {selectedSession.evaluation.strengths.map((item, i) => (
                       <li key={i}>+ {item}</li>
                     ))}
                   </ul>
                 </div>
-                <div>
-                  <h3 className="text-xs font-semibold text-amber-800">Improvements</h3>
+                <div className="rounded-xl border border-amber-100 bg-amber-50/40 p-3.5">
+                  <h3 className="text-xs font-bold text-amber-800">Improvements</h3>
                   <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
                     {selectedSession.evaluation.improvements.map((item, i) => (
                       <li key={i}>· {item}</li>
@@ -414,8 +493,10 @@ export function AnalyticsPage({
               </div>
 
               <div>
-                <h3 className="text-xs font-semibold text-slate-900">Submitted Code Snapshot</h3>
-                <pre className="mt-1.5 max-h-56 overflow-auto rounded-lg bg-[#0F172A] p-3.5 font-mono text-xs text-slate-100">
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                  Submitted Code Snapshot
+                </h3>
+                <pre className="scroll-dark mt-1.5 max-h-56 overflow-auto rounded-xl bg-[#0B1222] p-3.5 font-mono text-xs text-slate-100">
                   <code>{selectedSession.codeSnapshot}</code>
                 </pre>
               </div>

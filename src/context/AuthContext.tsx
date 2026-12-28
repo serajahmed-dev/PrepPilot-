@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth, googleProvider } from '../lib/firebase';
+import { getActiveGeminiApiKey } from '../utils/geminiKeyStore';
 
 export interface AuthUser {
   uid: string;
@@ -85,6 +86,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthError('Google sign-in popup was closed before completing.');
       } else if (code === 'auth/popup-blocked') {
         setAuthError('Popup was blocked by your browser. Allow popups or use local sign-in below.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `This domain (${window.location.hostname}) is not authorized for Google Sign-In in Firebase yet. Add it under Firebase Console → Authentication → Settings → Authorized domains, or create a local account below.`,
+        );
       } else {
         setAuthError((err as Error).message || 'Google sign-in failed. Please try again.');
       }
@@ -171,6 +176,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       headers.set('Authorization', `Bearer ${idToken}`);
     } else if (localTokenRef.current) {
       headers.set('Authorization', `Bearer ${localTokenRef.current}`);
+    }
+    const browserGeminiKey = getActiveGeminiApiKey();
+    if (browserGeminiKey && !headers.has('x-gemini-api-key')) {
+      headers.set('x-gemini-api-key', browserGeminiKey);
     }
     return fetch(url, { ...init, headers });
   }, []);

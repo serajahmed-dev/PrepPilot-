@@ -93,27 +93,45 @@ export function AuthPage() {
         className="pointer-field-dark relative flex flex-col justify-between px-6 py-8 text-slate-100 sm:px-10 lg:col-span-6 lg:px-12 lg:py-10"
       >
         <div className="flex items-center justify-between">
-          <span className="font-display text-xl font-bold tracking-tight text-white">
-            PrepPilot AI
-          </span>
-          <span className="font-mono text-xs text-slate-400">
-            CS &amp; IT Interview Studio
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 font-display text-sm font-bold text-white shadow-sm shadow-blue-500/30">
+              P
+            </span>
+            <span className="font-display text-xl font-bold tracking-tight text-white">
+              PrepPilot AI
+            </span>
+          </div>
+          <span className="rounded-full border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 font-mono text-[11px] text-slate-300">
+            DSA &amp; CS Studio
           </span>
         </div>
 
-        <div className="my-8 max-w-lg lg:my-auto">
+        <div className="my-6 max-w-lg lg:my-auto">
           <h1
             className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:leading-[1.12]"
             style={{ textWrap: 'balance' }}
           >
-            Your live technical interviewer is waiting in the studio
+            Your live AI coding tutor is waiting in the studio
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-300">
-            Authenticate once to access role-calibrated Monaco coding loops, real-time Gemini rubric
-            scoring, and persistent competency analytics.
+            Practice real DSA &amp; system design interview rounds in Monaco with progressive
+            Socratic hints, instant JS test checks, and Gemini rubric feedback.
           </p>
 
-          <div className="mt-7">
+          <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-medium text-slate-300">
+            {['Multi-Round DSA Bank', 'Live Monaco IDE', 'Bring Your Gemini Key', 'Score Analytics'].map(
+              (tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-slate-700/80 bg-slate-900/70 px-2.5 py-1"
+                >
+                  {tag}
+                </span>
+              ),
+            )}
+          </div>
+
+          <div className="mt-6">
             <InterviewerAvatar
               variant="hero"
               state={avatarState}

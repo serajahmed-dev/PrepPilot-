@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
 import type { AvatarState } from '../types/interview';
 import { useGlobalPointerGaze } from '../hooks/usePointerField';
 
@@ -10,8 +9,6 @@ interface InterviewerAvatarProps {
   speechText?: string;
   variant?: 'hero' | 'studio' | 'compact';
   privacyShield?: boolean;
-  voiceEnabled?: boolean;
-  onToggleVoice?: () => void;
   showFooter?: boolean;
 }
 
@@ -19,7 +16,7 @@ const STATE_LABEL: Record<AvatarState, string> = {
   idle: 'Ready for interview',
   listening: 'Observing your input',
   thinking: 'Analyzing with Gemini',
-  speaking: 'Delivering feedback',
+  speaking: 'Feedback ready',
   impressed: 'Strong technical signal',
   encouraging: 'Coaching mode',
 };
@@ -31,15 +28,12 @@ export function InterviewerAvatar({
   speechText,
   variant = 'hero',
   privacyShield = false,
-  voiceEnabled = false,
-  onToggleVoice,
   showFooter = true,
 }: InterviewerAvatarProps) {
   const uid = useId().replace(/:/g, '');
   const stageRef = useRef<HTMLDivElement>(null);
   const gaze = useGlobalPointerGaze(stageRef);
   const [isBlinking, setIsBlinking] = useState(false);
-  const [mouthFrame, setMouthFrame] = useState(0);
 
   // Periodic natural blink
   useEffect(() => {
@@ -54,18 +48,6 @@ export function InterviewerAvatar({
     };
   }, []);
 
-  // Articulated mouth cadence when speaking
-  useEffect(() => {
-    if (state !== 'speaking') {
-      setMouthFrame(0);
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setMouthFrame((prev) => (prev + 1) % 4);
-    }, 150);
-    return () => window.clearInterval(timer);
-  }, [state]);
-
   // Compute eye offsets and subtle head tilt from pointer gaze
   const pupilX = privacyShield ? -2.8 : state === 'thinking' ? 2.4 : gaze.x * 3.4;
   const pupilY = privacyShield ? -2.6 : state === 'thinking' ? -2.2 : gaze.y * 2.4;
@@ -77,7 +59,7 @@ export function InterviewerAvatar({
   const isHero = variant === 'hero';
   const isCompact = variant === 'compact';
 
-  // Mouth path based on emotional / speaking state
+  // Calm, natural expression based on state (no talking mouth animation)
   let mouthPath = 'M 89 116 Q 100 121 111 116';
   if (state === 'impressed') {
     mouthPath = 'M 86 114 Q 100 126 114 114';
@@ -85,10 +67,6 @@ export function InterviewerAvatar({
     mouthPath = 'M 92 118 Q 100 116 108 118';
   } else if (state === 'encouraging') {
     mouthPath = 'M 88 115 Q 100 123 112 115';
-  } else if (state === 'speaking') {
-    if (mouthFrame === 1) mouthPath = 'M 91 115 Q 100 125 109 115 Q 100 119 91 115';
-    else if (mouthFrame === 2) mouthPath = 'M 92 114 Q 100 128 108 114 Q 100 118 92 114';
-    else if (mouthFrame === 3) mouthPath = 'M 90 116 Q 100 122 110 116';
   }
 
   const accentStroke = privacyShield
@@ -245,7 +223,7 @@ export function InterviewerAvatar({
         }}
       />
 
-      {/* Top row: identity & optional audio control */}
+      {/* Top row: identity */}
       <div className="relative z-10 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-display text-sm font-semibold text-white">{name}</p>
@@ -253,18 +231,6 @@ export function InterviewerAvatar({
             {title} · {statusText}
           </p>
         </div>
-
-        {onToggleVoice && (
-          <button
-            type="button"
-            onClick={onToggleVoice}
-            aria-label={voiceEnabled ? 'Mute interviewer voice' : 'Enable interviewer voice'}
-            aria-pressed={voiceEnabled}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-800/80 text-slate-200 transition-colors hover:border-slate-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
-          >
-            {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-          </button>
-        )}
       </div>
 
       {/* Interactive SVG Portrait Stage */}
@@ -463,7 +429,7 @@ export function InterviewerAvatar({
 
                   <path
                     d={mouthPath}
-                    fill={state === 'speaking' && (mouthFrame === 1 || mouthFrame === 2) ? '#9F1239' : 'none'}
+                    fill="none"
                     stroke="#7C2D12"
                     strokeWidth="2.2"
                     strokeLinecap="round"
@@ -485,21 +451,6 @@ export function InterviewerAvatar({
               </g>
             </g>
           </svg>
-
-          {(state === 'speaking' || state === 'listening') && !privacyShield && (
-            <div
-              aria-hidden="true"
-              className="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-end gap-1 rounded-md border border-slate-700 bg-slate-950/90 px-2 py-1"
-            >
-              {[0, 120, 240, 90, 180].map((delay, idx) => (
-                <span
-                  key={idx}
-                  className="block h-3 w-0.5 rounded-full bg-blue-400 animate-voice-bar"
-                  style={{ animationDelay: `${delay}ms` }}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
         {speechText && (

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import http from 'http';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -27,21 +28,172 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const MODEL_NAME = 'gemini-4-hydrogen';
+const MODEL_NAME = 'gemini-3.5-flash-lite';
+const FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-3.5-pro',
+  'gemini-3-flash',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+];
 
-function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+function getGeminiClient(req?: express.Request): GoogleGenAI {
+  const headerKey =
+    req && typeof req.headers['x-gemini-api-key'] === 'string'
+      ? req.headers['x-gemini-api-key'].trim()
+      : '';
+  const apiKey = headerKey || process.env.GEMINI_API_KEY || '';
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured in server environment.');
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
+  return new GoogleGenAI({ apiKey });
+}
+
+function resolveModelName(requested?: string): string {
+  const candidate = (requested || '').trim();
+  if (/^[a-zA-Z0-9._-]+$/.test(candidate) && candidate.startsWith('gemini-')) {
+    return candidate;
+  }
+  return MODEL_NAME;
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`REQUEST_TIMEOUT: ${label} timed out after ${Math.round(timeoutMs / 1000)}s.`));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
       },
-    },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
   });
+}
+
+function isModelUnavailableError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || '').toLowerCase();
+  const status = (err as { status?: number })?.status;
+  return (
+    status === 404 ||
+    msg.includes('not found') ||
+    msg.includes('not_found') ||
+    msg.includes('no longer available') ||
+    msg.includes('not supported') ||
+    msg.includes('is not available') ||
+    msg.includes('unknown model') ||
+    msg.includes('invalid model')
+  );
+}
+
+function isThinkingConfigError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || '').toLowerCase();
+  return (
+    msg.includes('thinking') ||
+    msg.includes('thinkinglevel') ||
+    msg.includes('thinking_config') ||
+    msg.includes('unknown name')
+  );
+}
+
+function isAuthError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || '');
+  const status = (err as { status?: number })?.status;
+  return (
+    status === 401 ||
+    status === 403 ||
+    msg.includes('API_KEY_INVALID') ||
+    msg.includes('PERMISSION_DENIED') ||
+    msg.includes('API key not valid')
+  );
+}
+
+function extractSuggestedModel(err: unknown): string | null {
+  const msg = String((err as { message?: string })?.message || '');
+  const match = msg.match(/use\s+models\/(gemini-[a-zA-Z0-9._-]+)/i);
+  return match ? match[1] : null;
+}
+
+async function generateWithFallback(
+  ai: GoogleGenAI,
+  params: {
+    model: string;
+    contents: string;
+    config?: Record<string, unknown>;
+    timeoutMs?: number;
+    label?: string;
+  },
+) {
+  const queue = Array.from(new Set([params.model, ...FALLBACK_MODELS]));
+  const tried = new Set<string>();
+  const timeoutMs = params.timeoutMs ?? 30000;
+  const label = params.label ?? 'Gemini API request';
+  let lastError: unknown;
+
+  while (queue.length > 0) {
+    const model = queue.shift()!;
+    if (tried.has(model)) continue;
+    tried.add(model);
+
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: params.contents,
+          ...(params.config ? { config: params.config } : {}),
+        }),
+        timeoutMs,
+        label,
+      );
+      return { response, usedModel: model };
+    } catch (err) {
+      lastError = err;
+      // Fail immediately on invalid API key — retrying other models won't help
+      if (isAuthError(err)) {
+        throw err;
+      }
+      // If thinkingConfig isn't supported on this model, retry same model without thinkingConfig
+      if (params.config && 'thinkingConfig' in params.config && isThinkingConfigError(err)) {
+        const cleanConfig = { ...params.config };
+        delete cleanConfig.thinkingConfig;
+        try {
+          const response = await withTimeout(
+            ai.models.generateContent({
+              model,
+              contents: params.contents,
+              config: cleanConfig,
+            }),
+            timeoutMs,
+            label,
+          );
+          return { response, usedModel: model };
+        } catch (retryErr) {
+          lastError = retryErr;
+          if (isAuthError(retryErr) || !isModelUnavailableError(retryErr)) {
+            throw retryErr;
+          }
+          const suggested = extractSuggestedModel(retryErr);
+          if (suggested && !tried.has(suggested)) queue.unshift(suggested);
+          continue;
+        }
+      }
+      // Try suggested model (from Gemini error) or next fallback if this model is unavailable
+      if (isModelUnavailableError(err)) {
+        const suggested = extractSuggestedModel(err);
+        if (suggested && !tried.has(suggested)) {
+          queue.unshift(suggested);
+        }
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
 }
 
 function toThinkingLevel(depth?: ThinkingDepth): ThinkingLevel {
@@ -75,37 +227,73 @@ async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
   throw lastError;
 }
 
+function extractCleanMessage(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as { error?: { message?: string }; message?: string };
+      if (parsed.error?.message) return parsed.error.message;
+      if (parsed.message) return parsed.message;
+    } catch {
+      // Fall back to raw message
+    }
+  }
+  return raw;
+}
+
 function formatApiError(err: unknown): { status: number; message: string } {
   const errorObj = err as { status?: number; message?: string };
   const rawMessage = errorObj?.message || 'Unexpected Gemini API error.';
+  const cleanMessage = extractCleanMessage(rawMessage);
   const status = typeof errorObj?.status === 'number' ? errorObj.status : 500;
 
+  if (rawMessage.includes('REQUEST_TIMEOUT')) {
+    return {
+      status: 504,
+      message:
+        'Gemini took too long to respond. Please check your internet connection and verify your API key.',
+    };
+  }
   if (rawMessage.includes('GEMINI_API_KEY')) {
     return {
       status: 503,
       message:
-        'Gemini API key is not configured yet. Please check your key in Settings > Secrets.',
+        'Gemini API key is not configured yet. Open AI Tutor Settings to enter your key or add GEMINI_API_KEY to your .env file.',
     };
   }
-  if (status === 403 || rawMessage.includes('PERMISSION_DENIED') || rawMessage.includes('API_KEY_INVALID')) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    rawMessage.includes('PERMISSION_DENIED') ||
+    rawMessage.includes('API_KEY_INVALID') ||
+    rawMessage.includes('API key not valid')
+  ) {
     return {
       status: 403,
       message:
-        'Unable to authenticate with Gemini. Please verify your API key in Settings > Secrets.',
+        'Invalid Gemini API key. Double-check the key you copied from Google AI Studio and try again.',
     };
   }
   if (status === 429 || rawMessage.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,
       message:
-        'Gemini API rate limit reached. Please wait a moment and retry, or check your quota in Settings > Secrets.',
+        'Gemini API rate limit reached. Please wait a moment and retry, or check your quota.',
     };
   }
-  return { status, message: rawMessage };
+  if (rawMessage.toLowerCase().includes('fetch failed') || rawMessage.toLowerCase().includes('enotfound')) {
+    return {
+      status: 502,
+      message:
+        'Could not reach Google Gemini servers. Check your internet connection, VPN, or firewall and retry.',
+    };
+  }
+  return { status, message: cleanMessage };
 }
 
 function resolveStudioConfig(bodyConfig?: Partial<typeof DEFAULT_STUDIO_CONFIG>) {
   return {
+    model: resolveModelName(bodyConfig?.model),
     interviewerName: bodyConfig?.interviewerName || DEFAULT_STUDIO_CONFIG.interviewerName,
     interviewerTitle: bodyConfig?.interviewerTitle || DEFAULT_STUDIO_CONFIG.interviewerTitle,
     strictness: (bodyConfig?.strictness || DEFAULT_STUDIO_CONFIG.strictness) as InterviewerStrictness,
@@ -119,7 +307,11 @@ app.use(express.json({ limit: '1mb' }));
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', model: MODEL_NAME });
+  res.json({
+    status: 'ok',
+    model: MODEL_NAME,
+    hasServerApiKey: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+  });
 });
 
 // --- Authentication Routes (Local scrypt + Signed Bearer Token) ---
@@ -187,6 +379,31 @@ app.get('/api/studio/config', (_req, res) => {
   });
 });
 
+// Verify a user-supplied or server-configured Gemini API key
+app.post('/api/interview/test-key', async (req, res) => {
+  const startedAt = Date.now();
+  try {
+    const requestedModel = resolveModelName(req.body?.model);
+    const ai = getGeminiClient(req);
+    const { response, usedModel } = await generateWithFallback(ai, {
+      model: requestedModel,
+      contents: 'Reply with the single word: READY',
+      timeoutMs: 12000,
+      label: 'Gemini API key verification',
+    });
+    const text = (response.text ?? '').trim();
+    return res.json({
+      ok: true,
+      model: usedModel,
+      latencyMs: Date.now() - startedAt,
+      reply: text || 'READY',
+    });
+  } catch (err) {
+    const formatted = formatApiError(err);
+    return res.status(formatted.status).json({ ok: false, error: formatted.message });
+  }
+});
+
 // Generate a dynamic, role-specific technical interview question
 app.post('/api/interview/generate-question', async (req, res) => {
   try {
@@ -196,7 +413,7 @@ app.post('/api/interview/generate-question', async (req, res) => {
     const topicFocus = typeof req.body?.topicFocus === 'string' ? req.body.topicFocus.trim() : '';
     const studioConfig = resolveStudioConfig(req.body?.studioConfig);
 
-    const ai = getGeminiClient();
+    const ai = getGeminiClient(req);
     const systemInstruction = buildSystemInstruction(studioConfig, role);
 
     const promptText = [
@@ -210,11 +427,12 @@ app.post('/api/interview/generate-question', async (req, res) => {
       .filter(Boolean)
       .join('\n');
 
-    const response = await withRetry(() =>
-      ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: promptText,
-        config: {
+    const { response } = await generateWithFallback(ai, {
+      model: studioConfig.model,
+      contents: promptText,
+      timeoutMs: 45000,
+      label: 'Question generation',
+      config: {
           systemInstruction,
           thinkingConfig: {
             thinkingLevel: toThinkingLevel(studioConfig.thinkingDepth),
@@ -287,8 +505,7 @@ app.post('/api/interview/generate-question', async (req, res) => {
             },
           },
         },
-      }),
-    );
+    });
 
     const rawText = (response.text ?? '').trim();
     if (!rawText) {
@@ -325,7 +542,7 @@ app.post('/api/interview/evaluate', async (req, res) => {
       return res.status(400).json({ error: 'Please write code or an explanation before submitting.' });
     }
 
-    const ai = getGeminiClient();
+    const ai = getGeminiClient(req);
     const systemInstruction = buildSystemInstruction(studioConfig, question.role);
 
     const evaluationPrompt = `Evaluate the following technical interview submission rigorously and fairly.
@@ -352,11 +569,12 @@ ${String(explanation || '(No additional written explanation provided.)')}
 
 Return the structured JSON evaluation. Ensure rubricBreakdown scores are integers 0-100, overallScore aligns with the weighted rubric, avatarMood is "impressed" if overallScore >= 75 else "encouraging", and interviewerFeedback is 2-3 clear spoken sentences directly addressing the candidate.`;
 
-    const response = await withRetry(() =>
-      ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: evaluationPrompt,
-        config: {
+    const { response } = await generateWithFallback(ai, {
+      model: studioConfig.model,
+      contents: evaluationPrompt,
+      timeoutMs: 45000,
+      label: 'Solution evaluation',
+      config: {
           systemInstruction,
           thinkingConfig: {
             thinkingLevel: toThinkingLevel(studioConfig.thinkingDepth),
@@ -420,8 +638,7 @@ Return the structured JSON evaluation. Ensure rubricBreakdown scores are integer
             },
           },
         },
-      }),
-    );
+    });
 
     const rawText = (response.text ?? '').trim();
     if (!rawText) {
@@ -446,20 +663,21 @@ app.post('/api/interview/hint', async (req, res) => {
       return res.status(400).json({ error: 'Question context is required for a hint.' });
     }
 
-    const ai = getGeminiClient();
+    const ai = getGeminiClient(req);
     const systemInstruction = buildSystemInstruction(studioConfig, question.role);
 
-    const response = await withRetry(() =>
-      ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: `The candidate is working on "${question.title}" (${question.difficulty}, ${question.role}) in ${language || 'typescript'}.
+    const { response } = await generateWithFallback(ai, {
+      model: studioConfig.model,
+      timeoutMs: 30000,
+      label: 'Hint generation',
+      contents: `The candidate is working on "${question.title}" (${question.difficulty}, ${question.role}) in ${language || 'typescript'}.
 Problem: ${question.prompt}
 Current code draft:
 \`\`\`
 ${String(code || '')}
 \`\`\`
 Provide a Level ${Number(hintLevel || 1)} of 3 Socratic hint tailored to what they currently have written. Do NOT write the full solution code. Keep it to 2-3 sharp, helpful sentences.`,
-        config: {
+      config: {
           systemInstruction,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
@@ -472,8 +690,7 @@ Provide a Level ${Number(hintLevel || 1)} of 3 Socratic hint tailored to what th
             },
           },
         },
-      }),
-    );
+    });
 
     const rawText = (response.text ?? '').trim();
     const parsed = JSON.parse(rawText);
@@ -494,7 +711,7 @@ app.post('/api/interview/chat', async (req, res) => {
       return res.status(400).json({ error: 'Message cannot be empty.' });
     }
 
-    const ai = getGeminiClient();
+    const ai = getGeminiClient(req);
     const systemInstruction = buildSystemInstruction(studioConfig, question?.role);
 
     const transcript = Array.isArray(history)
@@ -504,10 +721,11 @@ app.post('/api/interview/chat', async (req, res) => {
           .join('\n')
       : '';
 
-    const response = await withRetry(() =>
-      ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: `Active Interview Question: ${question?.title || 'Technical Interview'}
+    const { response } = await generateWithFallback(ai, {
+      model: studioConfig.model,
+      timeoutMs: 30000,
+      label: 'Tutor chat reply',
+      contents: `Active Interview Question: ${question?.title || 'Technical Interview'}
 Problem Summary: ${question?.prompt || ''}
 Candidate Current Code (${language || 'typescript'}):
 \`\`\`
@@ -520,7 +738,7 @@ ${transcript}
 Candidate says: "${String(message).trim()}"
 
 Respond concisely (2-4 natural spoken sentences) as ${studioConfig.interviewerName}. Answer clarifying questions, probe trade-offs, or respond to follow-ups without spoiling the complete algorithm.`,
-        config: {
+      config: {
           systemInstruction,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
@@ -533,8 +751,7 @@ Respond concisely (2-4 natural spoken sentences) as ${studioConfig.interviewerNa
             },
           },
         },
-      }),
-    );
+    });
 
     const rawText = (response.text ?? '').trim();
     const parsed = JSON.parse(rawText);
@@ -547,11 +764,44 @@ Respond concisely (2-4 natural spoken sentences) as ${studioConfig.interviewerNa
 
 async function startServer() {
   const isProduction = process.env.NODE_ENV === 'production';
+  const httpServer = http.createServer(app);
+
+  // Pick a free port starting from PORT (avoids EADDRINUSE crashes)
+  const listenOnAvailablePort = (startPort: number, maxTries = 10): Promise<number> =>
+    new Promise((resolve, reject) => {
+      let attempt = 0;
+      const tryListen = (port: number) => {
+        const onError = (err: NodeJS.ErrnoException) => {
+          httpServer.off('listening', onListening);
+          if (err.code === 'EADDRINUSE' && attempt < maxTries) {
+            attempt += 1;
+            console.warn(`Port ${port} is already in use, trying ${port + 1}...`);
+            tryListen(port + 1);
+          } else {
+            reject(err);
+          }
+        };
+        const onListening = () => {
+          httpServer.off('error', onError);
+          resolve(port);
+        };
+        httpServer.once('error', onError);
+        httpServer.once('listening', onListening);
+        httpServer.listen(port, '0.0.0.0');
+      };
+      tryListen(startPort);
+    });
 
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
+    const hmrEnabled = process.env.DISABLE_HMR !== 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        // Share Express's HTTP server so Vite never collides on port 24678
+        ws: hmrEnabled ? { server: httpServer } : false,
+        hmr: hmrEnabled,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -563,9 +813,8 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PrepPilot AI server running on http://localhost:${PORT}`);
-  });
+  const activePort = await listenOnAvailablePort(PORT);
+  console.log(`PrepPilot AI server running on http://localhost:${activePort}`);
 }
 
 startServer();

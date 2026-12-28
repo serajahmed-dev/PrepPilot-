@@ -1,7 +1,7 @@
 import type { InterviewerStrictness, RoleTrack, StudioConfig } from '../types/interview';
 
 export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-3.5-flash-lite',
   thinkingDepth: 'MEDIUM',
   strictness: 'Balanced Tech Loop',
   interviewerName: 'Maya Chen',

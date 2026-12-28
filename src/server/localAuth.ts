@@ -228,9 +228,17 @@ async function getGooglePublicCerts(): Promise<Record<string, string>> {
     return cachedGoogleCerts;
   }
 
-  const res = await fetch(
-    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
-  );
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  let res: Response;
+  try {
+    res = await fetch(
+      'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
+      { signal: controller.signal },
+    );
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) {
     throw new Error('Unable to fetch Firebase public verification certificates.');
   }
